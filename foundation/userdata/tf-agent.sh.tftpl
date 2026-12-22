@@ -1,0 +1,39 @@
+#!/bin/bash
+# Runs once at first boot (as root). Log: /var/log/cloud-init-output.log
+set -euxo pipefail
+export PATH="$PATH:/usr/local/bin"
+
+# Build and deploy tools
+dnf install -y java-21-amazon-corretto git jq docker dnf-plugins-core
+dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+dnf install -y terraform
+curl -fsSL -o /tmp/kubectl "https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl"
+install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+systemctl enable --now docker
+
+# Builds run as this user
+id jenkins || useradd -m -s /bin/bash jenkins
+usermod -aG docker jenkins
+
+# Jenkins agent service. It starts only once /home/jenkins/agent-secret exists,
+# and downloads agent.jar from the controller on every start (stays in step with upgrades).
+cat > /etc/systemd/system/jenkins-agent.service <<'EOF'
+[Unit]
+Description=Jenkins agent tf-agent
+After=network-online.target docker.service
+Wants=network-online.target
+ConditionPathExists=/home/jenkins/agent-secret
+
+[Service]
+User=jenkins
+WorkingDirectory=/home/jenkins
+ExecStartPre=/usr/bin/curl -fsSL -o /home/jenkins/agent.jar http://${controller_ip}:8080/jnlpJars/agent.jar
+ExecStart=/usr/bin/java -jar /home/jenkins/agent.jar -url http://${controller_ip}:8080/ -secret @/home/jenkins/agent-secret -name tf-agent -webSocket -workDir /home/jenkins/agent
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
