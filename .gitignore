@@ -7,3 +7,6 @@
 !*.tfvars.example
 *.pem
 .env
+.DS_Store
+tfplan
+*.tfplan

@@ -16,7 +16,7 @@ finapp-foundation/
     ├── terraform.tfvars.example   # copy to terraform.tfvars (git-ignored)
     ├── iam_users.tf               # password policy, groups, users, self-service MFA
     ├── iam_roles.tf               # jenkins-controller-role, tf-agent-role (+ finapp-iam policy)
-    ├── network.tf                 # jenkins-controller-sg, tf-agent-sg (GitHub ranges fetched live)
+    ├── network.tf                 # jenkins-controller-sg, tf-agent-sg (pinned GitHub webhook ranges)
     ├── servers.tf                 # jenkins + tf-agent EC2, Elastic IPs
     ├── budgets.tf                 # monthly budget with email alerts
     ├── outputs.tf
@@ -180,7 +180,7 @@ Edit, then `terraform plan -out=tfplan` and `terraform apply tfplan`:
 
 - **New person:** add them to `users` in `terraform.tfvars`.
 - **Your IP changed:** update `your_ip_cidr` (Jenkins UI access).
-- **GitHub changed its webhook ranges:** a new plan picks them up automatically.
+- **GitHub changed its webhook ranges:** update `github_hook_cidrs` in `foundation/network.tf` from `https://api.github.com/meta`, then plan and apply.
 
 ## Tear-down
 

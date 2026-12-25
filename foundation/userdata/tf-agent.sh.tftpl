@@ -3,6 +3,11 @@
 set -euxo pipefail
 export PATH="$PATH:/usr/local/bin"
 
+# 2 GB swap: t3.small has 2 GB RAM, and Docker builds plus Terraform need headroom
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+
 # Build and deploy tools
 dnf install -y java-21-amazon-corretto git jq docker dnf-plugins-core
 dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -29,7 +34,7 @@ ConditionPathExists=/home/jenkins/agent-secret
 User=jenkins
 WorkingDirectory=/home/jenkins
 ExecStartPre=/usr/bin/curl -fsSL -o /home/jenkins/agent.jar http://${controller_ip}:8080/jnlpJars/agent.jar
-ExecStart=/usr/bin/java -jar /home/jenkins/agent.jar -url http://${controller_ip}:8080/ -secret @/home/jenkins/agent-secret -name tf-agent -webSocket -workDir /home/jenkins/agent
+ExecStart=/usr/bin/java -Xmx256m  -jar /home/jenkins/agent.jar -url http://${controller_ip}:8080/ -secret @/home/jenkins/agent-secret -name tf-agent -webSocket -workDir /home/jenkins/agent
 Restart=always
 RestartSec=15
 
