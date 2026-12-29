@@ -78,7 +78,10 @@ resource "aws_iam_role_policy" "tf_agent_finapp_iam" {
         Sid      = "ReadServiceLinkedRoles"
         Effect   = "Allow"
         Action   = ["iam:GetRole"]
-        Resource = "arn:aws:iam::${data.aws_caller_identity.me.account_id}:role/aws-service-role/*"
+        Resource = [
+          "arn:aws:iam::${data.aws_caller_identity.me.account_id}:role/aws-service-role/*",
+          "arn:aws:iam::${data.aws_caller_identity.me.account_id}:role/AWSServiceRoleFor*",
+        ]
       },
       {
         Sid    = "EksOidcProviders"
