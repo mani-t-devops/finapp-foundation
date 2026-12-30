@@ -69,6 +69,16 @@ resource "aws_iam_role_policy" "tf_agent_finapp_iam" {
         ]
       },
       {
+        Sid    = "ProjectInstanceProfiles"
+        Effect = "Allow"
+        Action = [
+          "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile", "iam:UntagInstanceProfile",
+        ]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.me.account_id}:instance-profile/finapp-*"
+      },
+      {
         Sid      = "ReadAgentRole"
         Effect   = "Allow"
         Action   = "iam:GetRole"
